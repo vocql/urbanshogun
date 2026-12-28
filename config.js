@@ -10,6 +10,17 @@ window.SD_OPEN = {
   appeal:  true    // Appeals
 };
 
+team: [
+    { name: "Urban Shogun", role: "Owner", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/Icc3gH.webp" },
+    { name: "Voqcl", role: "Admin", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/jMDQiD.png" },
+    { name: "Kenmusubi", role: "Admin", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/5j5ZZq.webp" },
+    { name: "Khxal", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/lhgLg0.webp" },
+    { name: "Junior", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/uJf1kX.webp" },
+    { name: "Spizike", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/1BPOl7.webp" },
+    { name: "Kelpie", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/K1uxkp.webp" },
+    { name: "XxbigxchrisxX78", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/gXDvgC.webp" },
+  ],
+
 // ============ EDIT THIS FILE ============
 // Everything on the site comes from here. After editing, commit the change on GitHub.
 window.SD_CONFIG = {
@@ -24,7 +35,7 @@ window.SD_CONFIG = {
   // ---- 2) Discord alert (optional but recommended) ----
   // Channel settings > Integrations > Webhooks > New Webhook > Copy URL
   discordWebhook: "",
-
+  
   // ---- 3) Google Form copy (optional) ----
   // entry.XXXX ids in question order (see README). Leave entries empty to skip.
   googleForm: {
