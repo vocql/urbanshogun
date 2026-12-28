@@ -22,7 +22,7 @@ window.SD_CONFIG = {
     { name: "Junior", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/uJf1kX.webp" },
     { name: "Spizike", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/1BPOl7.webp" },
     { name: "Kelpie", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/K1uxkp.webp" },
-    { name: "XxbigxchrisxX78", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/gXDvgC.webp" },
+    { name: "XxbigxchrisxX", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/gXDvgC.webp" },
   ],
 
   // ---- 1) Saving applications (powers the /applications dashboard) ----
