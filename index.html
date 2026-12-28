@@ -72,13 +72,14 @@ footer{text-align:center;color:#999;padding-top:30px;border-top:1px solid #26262
 <script>
 (function(){
   var C=window.SD_CONFIG||{},box=document.getElementById("team"),url=(C.supabaseUrl||"").replace(/\/+$/,""),key=C.supabaseKey||"";
+  var load=(C.team&&C.team.length)?Promise.resolve(C.team):
   fetch(url+"/rest/v1/rpc/public_staff",{method:"POST",headers:{"Content-Type":"application/json",apikey:key},body:"{}"})
-  .then(function(r){if(!r.ok)throw 0;return r.json()})
-  .then(function(list){
+  .then(function(r){if(!r.ok)throw 0;return r.json()});
+  load.then(function(list){
     box.textContent=list.length?"":"No staff added yet.";
     list.forEach(function(m){
       var d=document.createElement("div");
-      if(m.avatar){var i=document.createElement("img");i.src=m.avatar;i.alt="";d.appendChild(i)}
+      if(m.avatar||m.picture){var i=document.createElement("img");i.src=m.avatar||m.picture;i.alt="";d.appendChild(i)}
       var n=document.createElement("b");n.textContent=m.name;var s=document.createElement("small");s.textContent=m.role;
       d.appendChild(document.createElement("br"));d.appendChild(n);d.appendChild(s);box.appendChild(d);
     });
