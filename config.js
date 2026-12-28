@@ -4,8 +4,8 @@
 // ==========================================================================
 window.SD_OPEN = {
   mod:     true,   // Moderator
-  creator: false,   // Creator
-  events:  false,   // Event Host
+  creator: true,   // Creator
+  events:  true,   // Event Host
   ytmod:   true,   // YouTube Mod
   appeal:  true    // Appeals
 };
