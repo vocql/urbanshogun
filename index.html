@@ -25,11 +25,11 @@ nav a{text-decoration:none;font-weight:600}.brand{display:flex;align-items:cente
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.8),rgba(0,0,0,.25)),linear-gradient(transparent 65%,#050505),url("https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/x57Rmf.png") center/cover;filter:grayscale(1)}
 h1{font-size:clamp(3rem,6.5vw,6.5rem);line-height:1.05;margin:18px 0}h1 span{display:block;color:transparent;-webkit-text-stroke:2px #fff}
 .lead{max-width:540px;font-size:1.15rem}.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}.stats .pill{font-size:.8rem;padding:5px 14px;border-radius:99px;text-transform:uppercase}
-.stack{position:relative;height:500px}
+.stack{position:relative;height:560px}
 .float{position:absolute;border-radius:18px;border:1px solid #777;background:#0c0c0c;box-shadow:0 30px 70px #000;overflow:hidden;animation:bob 6s ease-in-out infinite}
 @keyframes bob{50%{translate:0 -14px}}
 .profile{left:14%;top:70px;width:min(360px,75%);text-align:center;padding:30px 20px;z-index:2;rotate:-3deg}.profile img{width:170px;height:170px;border-radius:50%;object-fit:cover;border:3px solid #fff;filter:grayscale(1)}.profile b{display:block;font:2rem "Permanent Marker",Impact,sans-serif}
-.shot{width:min(310px,60%);aspect-ratio:16/9;display:none}.shot img{width:100%;height:100%;object-fit:cover}
+.shot{width:min(310px,60%);display:none;text-decoration:none}.shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.shot div{padding:10px 14px}.shot b,.shot span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.shot b{font-size:.95rem}.shot span{font-size:.75rem;color:#999}
 #shot1{right:0;top:0;rotate:6deg;animation-delay:-2s}#shot2{right:4%;bottom:0;rotate:-5deg;z-index:3;animation-delay:-4s}
 main{max-width:1200px;margin:0 auto;padding:0 4vw 50px}section{padding:50px 0;border-top:1px solid #262626}h2{font-size:2.4rem;margin:0 0 20px}
 .grid,#team{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}#team{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
@@ -43,13 +43,13 @@ footer{text-align:center;color:#999;padding-top:30px;border-top:1px solid #26262
 </style>
 </head>
 <body>
-<nav><a class="brand" href="./"><img src="https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/Icc3gH.webp" alt="">Urban Shogun</a><div class="links"><a href="#about">About</a><a href="#videos">Videos</a><a href="#team-box">Team</a><a href="report/">Report</a></div><a class="pill" href="applications/">Apply</a></nav>
+<nav><a class="brand" href="./"><img src="https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/Icc3gH.webp" alt="">Urban Shogun</a><div class="links"><a href="#about">About</a><a href="#videos">Videos</a><a href="#team-box">Team</a><a href="https://discord.gg/dUEjzarK5q" target="_blank" rel="noopener">Discord</a><a href="report/">Report</a></div><a class="pill" href="applications/">Apply</a></nav>
 <header class="hero">
 <div>
 <div class="pill">Urban Shogun · YouTube creator</div>
 <h1>Welcome to the<span>Shogun Dojo</span></h1>
 <p class="lead">GTA challenge runs, story reactions and gameplay. Watch along, join the community and become part of the team.</p>
-<div class="row"><a class="btn fill" href="https://www.youtube.com/@UrbanShogunXP">Watch on YouTube</a><a class="btn" href="applications/">Join the team</a></div>
+<div class="row"><a class="btn fill" href="https://www.youtube.com/@UrbanShogunXP">Watch on YouTube</a><a class="btn" href="https://discord.gg/dUEjzarK5q" target="_blank" rel="noopener">Join Discord</a><a class="btn" href="applications/">Join the team</a></div>
 <div class="row stats"><span class="pill" id="subs" hidden></span><span class="pill" id="count" hidden></span></div>
 </div>
 <div class="stack">
@@ -124,7 +124,7 @@ footer{text-align:center;color:#999;padding-top:30px;border-top:1px solid #26262
       var th=s.thumbnails.maxres||s.thumbnails.high||s.thumbnails.medium;
       card("https://www.youtube.com/watch?v="+encodeURIComponent(x.id),th.url,title,state==="upcoming"?"Upcoming stream":new Date(s.publishedAt).toLocaleDateString());
     });
-    grid.querySelectorAll(".card img").forEach(function(im,i){var sh=document.getElementById("shot"+(i+1));if(!sh)return;var c=im.cloneNode();c.alt="Latest video";sh.appendChild(c);sh.href=im.parentNode.href;sh.style.display="block"});
+    grid.querySelectorAll(".card img").forEach(function(im,i){var sh=document.getElementById("shot"+(i+1));if(!sh)return;var c=im.cloneNode();c.alt="Latest video";sh.appendChild(c);sh.appendChild(im.nextElementSibling.cloneNode(true));sh.href=im.parentNode.href;sh.style.display="block"});
     if(!shown)fallback();
   }).catch(function(e){console.error(e);fallback()});
 })();
