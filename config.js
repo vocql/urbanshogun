@@ -10,7 +10,11 @@ window.SD_OPEN = {
   appeal:  true    // Appeals
 };
 
-team: [
+// ============ EDIT THIS FILE ============
+// Everything on the site comes from here. After editing, commit the change on GitHub.
+window.SD_CONFIG = {
+  // Shown in the Team section on the landing page, in this order
+  team: [
     { name: "Urban Shogun", role: "Owner", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/Icc3gH.webp" },
     { name: "Voqcl", role: "Admin", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/jMDQiD.png" },
     { name: "Kenmusubi", role: "Admin", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/5j5ZZq.webp" },
@@ -21,9 +25,6 @@ team: [
     { name: "XxbigxchrisxX78", role: "Moderator", avatar: "https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/gXDvgC.webp" },
   ],
 
-// ============ EDIT THIS FILE ============
-// Everything on the site comes from here. After editing, commit the change on GitHub.
-window.SD_CONFIG = {
   // ---- 1) Saving applications (powers the /applications dashboard) ----
   // Free Supabase project. See README.md, "Step 2". Paste both values from
   // Supabase > Project Settings > API (Project URL and the anon / publishable key).
@@ -35,7 +36,7 @@ window.SD_CONFIG = {
   // ---- 2) Discord alert (optional but recommended) ----
   // Channel settings > Integrations > Webhooks > New Webhook > Copy URL
   discordWebhook: "",
-  
+
   // ---- 3) Google Form copy (optional) ----
   // entry.XXXX ids in question order (see README). Leave entries empty to skip.
   googleForm: {
@@ -147,9 +148,9 @@ window.SD_CONFIG.types = [
   {
     id: "ytmod", title: "YouTube Mod", open: true, verb: "Apply as a YouTube moderator",
     blurb: "Moderate Shogun Dojo's YouTube live chat and comments.",
-    lead: "Want to keep the Shogun Dojo YouTube chat friendly and safe? Moderate the live chat and comments during streams and uploads.",
+    lead: "Want to keep Shogun Dojo YouTube chat friendly and safe? Moderate the live chat and comments during streams and uploads.",
     note: "YouTube Mod applications are reviewed by Administrators only.",
-    confirm: "I confirm everything I wrote is true and I will follow the Shogun Dojo rules and YouTube's community guidelines while moderating.",
+    confirm: "I confirm everything I wrote is true and I will follow Shogun Dojo rules and YouTube's community guidelines while moderating.",
     requirements: [
       "Must be a member of the Discord server for 1+ month.",
       "Must have a YouTube channel (any size) that follows YouTube's rules.",
