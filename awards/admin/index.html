@@ -37,7 +37,10 @@ var ADMIN=true,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,
 function $(i){return document.getElementById(i)}
 function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(box,label,fn){var b=el("button",label);b.onclick=fn;box.appendChild(b);return b}
-function call(name,args){return db.rpc(name,args).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";return load()})}
+/* every change pings the other screens so they reload at once; the 3 second refresh stays as a backup */
+var live=db.channel?db.channel("bushido").on("broadcast",{event:"changed"},function(){load();if(window.people)people();}).subscribe():null;
+function ping(){if(live)live.send({type:"broadcast",event:"changed",payload:{}})}
+function call(name,args){return db.rpc(name,args).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";ping();return load()})}
 function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
 function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
 function draw(){
@@ -73,10 +76,11 @@ function draw(){
 $("send").onclick=function(){var v=$("mine").value.trim();if(v)call("bw_answer",{p_text:v})};
 $("mine").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
 $("open").onclick=function(){var v=$("pick").value.split("|");if(v[1])host("open",v[0],v[1])};
-function tool(d,id){return db.rpc("bw_tool",{p_do:d,p_id:id||null}).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";return load()}).then(people)}
+function tool(d,id){return db.rpc("bw_tool",{p_do:d,p_id:id||null}).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";ping();return load()}).then(people)}
 function sure(box,label,fn){var armed,b=btn(box,label,function(){if(armed){armed=false;b.textContent=label;return fn()}armed=true;b.textContent="Sure? "+label;setTimeout(function(){armed=false;b.textContent=label},4000)})}
 var T=$("tools"),H=function(d,t){return function(){host(d,null,t).then(people)}},U=function(d){return function(){tool(d)}};
 [["Draw who goes first",H("draw")],["Skip current player",U("skip")],["Reset queue",U("clearqueue"),1],["Sort queue by score",U("byscore")],["Reverse queue",U("reverse")],["Lock joining",U("lock")],["Unlock joining",U("unlock")],["Pause game",U("pause")],["Resume game",U("resume")],["Reset scores",U("scores"),1],["Reset board",U("board"),1],["Give a second try",U("retry")],["Show answer to everyone",H("reveal")],["Cancel question",H("cancel")],["Random question",U("random")],["Add 100 to current",U("plus")],["Take 100 from current",U("minus")],["Reveal winner",U("showwinner")],["Hide winner",U("hidewinner")],["Reveal all nominees",U("allnoms")],["Hide all awards",U("hideawards")],["Clear all nominees",U("clearnoms"),1],["Queue everyone online",U("addonline")],["Unblock everyone",U("unblockall")],["Reset whole game",H("reset"),1]].forEach(function(x){if(x[2])sure(T,x[0],x[1]);else btn(T,x[0],x[1])});
+window.people=people;
 function people(){return db.rpc("bw_people").then(function(r){var d=r.data;if(!d)return;var P=$("people");P.textContent="";
   $("state").textContent="Joining: "+(d.locked?"locked":"open")+" · Game: "+(d.paused?"paused":"running");$("stamp").textContent="Updated "+new Date().toLocaleTimeString();
   d.people.forEach(function(p){var row=el("div",null,"p");row.appendChild(el("b",p.online?"●":"○"));row.appendChild(el("span",p.name+(p.admin?" (admin)":p.blocked?" (blocked)":p.queued?" (in queue)":"")));
