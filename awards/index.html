@@ -8,7 +8,7 @@
 main{max-width:900px;margin:0 auto;padding:20px 12px 50px}h1{font-size:clamp(2rem,7vw,4rem);margin:0;line-height:1.1}a{color:#fff}
 section{background:rgba(8,8,8,.9);border:1px solid #333;border-radius:16px;padding:16px;margin-top:16px}
 button,textarea,input{font:inherit}input{background:#111;color:#fff;border:1px solid #777;border-radius:10px;padding:8px;width:min(360px,100%)}button{cursor:pointer;border:1px solid #777;border-radius:10px;background:#161616;color:#fff;font-weight:700;padding:8px 14px;margin:3px}button:disabled{opacity:.25;cursor:default}
-#board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#board b{font-size:clamp(.65rem,2.3vw,1rem);align-self:center}#board button{margin:0;padding:14px 0;font-size:clamp(1rem,3.5vw,1.6rem)}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#board b{font-size:clamp(.65rem,2.3vw,1rem);align-self:center}#board button{overflow-wrap:anywhere;margin:0;padding:14px 0;font-size:clamp(1rem,3.5vw,1.6rem)}
 #q{font-size:clamp(1.3rem,4.5vw,2.1rem);font-weight:800}.big{font-size:1.5rem;font-weight:800}
 .p{display:flex;gap:10px;align-items:center;border-top:1px solid #2a2a2a;padding:8px;text-align:left}.p img{width:36px;height:36px;border-radius:50%}.p span{flex:1}.p.turn{background:#eee;color:#000;border-radius:10px}
 textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radius:8px;min-height:80px}
@@ -24,7 +24,7 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <div class="big" id="turn"></div><div id="msg" role="alert"></div>
 <section id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
 <section><div id="board"></div></section>
-<section><h2>Queue and scores</h2><div id="queue"></div><div id="hostbar"></div></section>
+<section><h2>Queue</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
 <section><h2>The Awards</h2><div id="awards"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -46,18 +46,20 @@ function draw(){
   $("turn").textContent=front?(front.id===V.me?"It’s your turn!":front.name+" is up"):"Waiting for players";
   var opened=c&&$("question").hidden;$("question").hidden=!c;$("ctl").textContent="";
   if(c){$("info").textContent=c.cat+" • "+c.pts+" points";$("q").textContent=c.q;$("a").textContent=c.a&&(c.shown||V.host)?(c.shown?"Answer: ":"Only you can see: ")+c.a:"";
-    if(V.host){if(!c.shown)btn($("ctl"),"Show answer to everyone",function(){host("reveal")});if(c.ans)btn($("ctl"),"Correct",function(){host("right")});btn($("ctl"),"Wrong",function(){host("wrong")});btn($("ctl"),"Cancel",function(){host("cancel")})}}
+    if(V.host){if(c.ans)btn($("ctl"),"Correct",function(){host("right")});btn($("ctl"),"Wrong",function(){host("wrong")});btn($("ctl"),"Cancel",function(){host("cancel")})}}
   var key=c?c.cat+c.pts+(front&&front.id):"";if($("mine").dataset.q!==key){$("mine").value="";$("mine").dataset.q=key}
   $("answerbox").hidden=!(c&&!c.ans&&!c.shown&&front&&front.id===V.me);
   $("typed").textContent=c?(c.ans?(front?front.name:"Player")+" answered: "+c.ans:"Waiting for an answer…"):"";
   if(opened&&!$("answerbox").hidden)$("mine").focus();
   var B=$("board"),cats=[];B.textContent="";V.board.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat)});
   cats.forEach(function(n){B.appendChild(el("b",n))});
-  V.board.forEach(function(x){var mine=front&&front.id===V.me;var b=btn(B,x.pts,function(){if(mine)call("bw_open",{p_cat:x.cat,p_pts:x.pts});else host("open",x.cat,x.pts)});b.disabled=x.used||!!c||!front||!(mine||V.host)});
+  V.board.forEach(function(x){var mine=front&&front.id===V.me;var b=btn(B,x.by?x.pts+" · "+x.by:x.pts,function(){if(mine)call("bw_open",{p_cat:x.cat,p_pts:x.pts});else host("open",x.cat,x.pts)});b.disabled=x.used||!!x.by||!!c||!front||!(mine||V.host)});
   var Q=$("queue");Q.textContent="";
-  V.players.forEach(function(p,i){var d=el("div",null,i?"p":"p turn");d.appendChild(el("b",i+1));if(p.avatar){var im=el("img");im.src=p.avatar;im.alt="";d.appendChild(im)}d.appendChild(el("span",p.name));d.appendChild(el("b",p.score));if(V.host&&i)btn(d,"Pick to go",function(){host("pick",p.id)});if(V.host)btn(d,"Remove",function(){host("remove",p.id)});Q.appendChild(d)});
+  V.players.forEach(function(p,i){var d=el("div",null,i?"p":"p turn");d.appendChild(el("b",i+1));if(p.avatar){var im=el("img");im.src=p.avatar;im.alt="";d.appendChild(im)}d.appendChild(el("span",p.name));if(ADMIN||V.done)d.appendChild(el("b",p.score));if(V.host&&i)btn(d,"Pick to go",function(){host("pick",p.id)});if(V.host)btn(d,"Remove",function(){host("remove",p.id)});Q.appendChild(d)});
+  var top=Math.max.apply(null,V.players.map(function(p){return p.score||0}));
+  $("winner").textContent=V.done&&V.players.length?"🏆 Winner: "+V.players.filter(function(p){return (p.score||0)===top}).map(function(p){return p.name}).join(" & "):"";
   var H=$("hostbar");H.textContent="";
-  if(V.host){btn(H,"Draw who goes first",function(){host("draw")});var armed=false,rb=btn(H,"Reset game",function(){if(armed)return host("reset");armed=true;rb.textContent="Click again to reset"})}
+  if(V.host){btn(H,"Draw who goes first",function(){host("draw")});btn(H,V.done?"Hide winner":"Reveal the winner",function(){host("finish")});var armed=false,rb=btn(H,"Reset game",function(){if(armed)return host("reset");armed=true;rb.textContent="Click again to reset"})}
   var A=$("awards");if(A.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA")return;A.textContent="";
   V.awards.forEach(function(w){A.appendChild(el("h3",w.title));A.appendChild(el("div",w.stage===2?"🏆 "+w.winner:w.stage===1?"Nominees: "+(w.names||"none yet"):"Revealed at the end of the live","big"));
     if(V.host){var det=el("details"),t=el("textarea");det.appendChild(el("summary","Nominees, winner first (keep closed on stream)"));t.value=w.edit||"";det.appendChild(t);btn(det,"Save",function(){t.blur();host("noms",w.title,t.value)});A.appendChild(det);btn(A,w.stage?"Reveal winner":"Reveal nominees",function(){host("award",w.title)})}});
