@@ -19,7 +19,7 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <a href="../">← Public page</a>
 <h1>BUSHIDO ADMIN</h1>
 <div>Shogun Dojo · 2026 Trivia Championship</div>
-<p><button id="login">Log in with Discord</button><button id="join" hidden></button></p>
+<p><button id="login">Log in with Discord</button><button id="join" hidden></button><a id="dash" href="admin/" hidden>You’re an admin: open the dashboard →</a></p>
 <div class="big" id="turn"></div><div id="msg" role="alert"></div>
 <section id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
 <section><div id="board"></div></section>
@@ -38,10 +38,10 @@ function call(name,args){return db.rpc(name,args).then(function(r){$("msg").text
 function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
 function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
 function draw(){
-  if(!ADMIN)V.host=false;
+  var isAdmin=V.host;if(!ADMIN)V.host=false;
   else if(V.me&&!V.host)$("msg").textContent="This account isn’t a host.";
   var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
-  $("login").hidden=!!V.me;$("join").hidden=!V.me;$("join").textContent=inQ?"Leave the queue":"Join the queue";$("join").onclick=function(){call("bw_join",{p_leave:inQ})};
+  $("login").hidden=!!V.me;$("join").hidden=!V.me||isAdmin;$("dash").hidden=ADMIN||!isAdmin;$("join").textContent=inQ?"Leave the queue":"Join the queue";$("join").onclick=function(){call("bw_join",{p_leave:inQ})};
   $("turn").textContent=front?(front.id===V.me?"It’s your turn!":front.name+" is up"):"Waiting for players";
   var opened=c&&$("question").hidden;$("question").hidden=!c;$("ctl").textContent="";
   if(c){$("info").textContent=c.cat+" • "+c.pts+" points";$("q").textContent=c.q;$("a").textContent=c.a&&(c.shown||V.host)?(c.shown?"Answer: ":"Only you can see: ")+c.a:"";
