@@ -35,7 +35,10 @@ var shut="",joined=false,ADMIN=false,C=window.SD_CONFIG,db=window.supabase.creat
 function $(i){return document.getElementById(i)}
 function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(box,label,fn){var b=el("button",label);b.onclick=fn;box.appendChild(b);return b}
-function call(name,args){return db.rpc(name,args).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";return load()})}
+/* every change pings the other screens so they reload at once; the 3 second refresh stays as a backup */
+var live=db.channel?db.channel("bushido").on("broadcast",{event:"changed"},function(){load();}).subscribe():null;
+function ping(){if(live)live.send({type:"broadcast",event:"changed",payload:{}})}
+function call(name,args){return db.rpc(name,args).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";ping();return load()})}
 function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
 function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
 function draw(){
