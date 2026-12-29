@@ -12,18 +12,21 @@ button,textarea,input{font:inherit}input{background:#111;color:#fff;border:1px s
 #q{font-size:clamp(1.3rem,4.5vw,2.1rem);font-weight:800}.big{font-size:1.5rem;font-weight:800}
 .p{display:flex;gap:10px;align-items:center;border-top:1px solid #2a2a2a;padding:8px;text-align:left}.p img{width:36px;height:36px;border-radius:50%}.p span{flex:1}.p.turn{background:#eee;color:#000;border-radius:10px}
 textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radius:8px;min-height:80px}
+main{max-width:1150px;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}main>a,main>h1,main>div,main>p,#question,main>section:last-of-type{grid-column:1/-1}select{font:inherit;background:#111;color:#fff;border:1px solid #777;border-radius:10px;padding:8px;max-width:100%}@media(max-width:750px){main>section{grid-column:1/-1}}
 </style>
 </head>
 <body>
 <main>
-<a href="../">← Public page</a>
+
 <h1>BUSHIDO ADMIN</h1>
 <div>Shogun Dojo · 2026 Trivia Championship</div>
 <p><button id="login">Log in with Discord</button><button id="join" hidden></button><a id="dash" href="admin/" hidden>You’re an admin: open the dashboard →</a></p>
 <div class="big" id="turn"></div><div id="msg" role="alert"></div>
 <section style="display:none" id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
-<section style="display:none"><div id="board"></div></section>
-<section style="display:none"><h2>Queue</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
+<section style="display:none"><h2>Questions</h2><p id="left"></p><p id="idle">No question is open. The player who is up picks one on the game page, or you can open one for them.</p><select id="pick"></select> <button id="open">Open question</button></section>
+<section style="display:none"><h2>Queue and controls</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
+<section style="display:none"><h2>Admin controls</h2><p id="state"></p><div id="tools"></div></section>
+<section style="display:none"><h2>Logged in</h2><p><button id="refresh">Refresh now</button> <span id="stamp"></span></p><div id="people"></div></section>
 <section style="display:none"><h2>The Awards</h2><div id="awards"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -52,9 +55,11 @@ function draw(){
   $("answerbox").hidden=!(c&&!c.ans&&!c.shown&&front&&front.id===V.me);
   $("typed").textContent=c?(c.ans?(front?front.name:"Player")+" answered: "+c.ans:"Waiting for an answer…"):"";
   if(opened&&!$("answerbox").hidden)$("mine").focus();
-  var B=$("board"),cats=[];B.textContent="";V.board.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat)});
-  cats.forEach(function(n){B.appendChild(el("b",n))});
-  V.board.forEach(function(x){var mine=front&&front.id===V.me;var b=btn(B,x.by?x.pts+" · "+x.by:x.pts,function(){if(mine)call("bw_open",{p_cat:x.cat,p_pts:x.pts});else host("open",x.cat,x.pts)});b.disabled=x.used||!!x.by||!!c||!front||!(mine||V.host)});
+  var P=$("pick"),keep=P.value,left=V.board.filter(function(x){return !x.used});P.textContent="";
+  left.forEach(function(x){var o=el("option",x.cat+" · "+x.pts);o.value=x.cat+"|"+x.pts;P.appendChild(o)});if(keep)P.value=keep;
+  $("left").textContent=left.length+" of "+V.board.length+" questions left";
+  $("open").disabled=!!c||!front||!left.length;
+  $("idle").hidden=!!c;
   var Q=$("queue");Q.textContent="";
   V.players.forEach(function(p,i){var d=el("div",null,i?"p":"p turn");d.appendChild(el("b",i+1));if(p.avatar){var im=el("img");im.src=p.avatar;im.alt="";d.appendChild(im)}d.appendChild(el("span",p.name));if(ADMIN||V.done)d.appendChild(el("b",p.score));if(V.host&&i)btn(d,"Pick to go",function(){host("pick",p.id)});if(V.host)btn(d,"Remove",function(){host("remove",p.id)});Q.appendChild(d)});
   var top=Math.max.apply(null,V.players.map(function(p){return p.score||0}));
@@ -67,8 +72,19 @@ function draw(){
 }
 $("send").onclick=function(){var v=$("mine").value.trim();if(v)call("bw_answer",{p_text:v})};
 $("mine").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
+$("open").onclick=function(){var v=$("pick").value.split("|");if(v[1])host("open",v[0],v[1])};
+function tool(d,id){return db.rpc("bw_tool",{p_do:d,p_id:id||null}).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";return load()}).then(people)}
+function sure(box,label,fn){var armed,b=btn(box,label,function(){if(armed){armed=false;b.textContent=label;return fn()}armed=true;b.textContent="Sure? "+label;setTimeout(function(){armed=false;b.textContent=label},4000)})}
+var T=$("tools"),H=function(d,t){return function(){host(d,null,t).then(people)}},U=function(d){return function(){tool(d)}};
+[["Draw who goes first",H("draw")],["Skip current player",U("skip")],["Reset queue",U("clearqueue"),1],["Sort queue by score",U("byscore")],["Reverse queue",U("reverse")],["Lock joining",U("lock")],["Unlock joining",U("unlock")],["Pause game",U("pause")],["Resume game",U("resume")],["Reset scores",U("scores"),1],["Reset board",U("board"),1],["Give a second try",U("retry")],["Show answer to everyone",H("reveal")],["Cancel question",H("cancel")],["Random question",U("random")],["Add 100 to current",U("plus")],["Take 100 from current",U("minus")],["Reveal winner",U("showwinner")],["Hide winner",U("hidewinner")],["Reveal all nominees",U("allnoms")],["Hide all awards",U("hideawards")],["Clear all nominees",U("clearnoms"),1],["Queue everyone online",U("addonline")],["Unblock everyone",U("unblockall")],["Reset whole game",H("reset"),1]].forEach(function(x){if(x[2])sure(T,x[0],x[1]);else btn(T,x[0],x[1])});
+function people(){return db.rpc("bw_people").then(function(r){var d=r.data;if(!d)return;var P=$("people");P.textContent="";
+  $("state").textContent="Joining: "+(d.locked?"locked":"open")+" · Game: "+(d.paused?"paused":"running");$("stamp").textContent="Updated "+new Date().toLocaleTimeString();
+  d.people.forEach(function(p){var row=el("div",null,"p");row.appendChild(el("b",p.online?"●":"○"));row.appendChild(el("span",p.name+(p.admin?" (admin)":p.blocked?" (blocked)":p.queued?" (in queue)":"")));
+    if(!p.admin){if(p.queued){btn(row,"+100",function(){tool("plus",p.id)});btn(row,"−100",function(){tool("minus",p.id)})}else if(!p.blocked)btn(row,"Add to queue",function(){tool("add",p.id)});btn(row,p.blocked?"Unblock":"Block",function(){tool(p.blocked?"unblock":"block",p.id)})}
+    P.appendChild(row)});if(!d.people.length)P.textContent="Nobody has logged in yet."})}
+$("refresh").onclick=people;setInterval(people,30000);
 $("login").onclick=function(){db.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}})};
-db.auth.getSession().then(load);setInterval(load,3000);
+db.auth.getSession().then(load).then(people);setInterval(load,3000);
 })();
 </script>
 </body>
