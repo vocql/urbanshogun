@@ -21,10 +21,10 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <div>Shogun Dojo · 2026 Trivia Championship</div>
 <p><button id="login">Log in with Discord</button><button id="join" hidden></button><a id="dash" href="admin/" hidden>You’re an admin: open the dashboard →</a></p>
 <div class="big" id="turn"></div><div id="msg" role="alert"></div>
-<section id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
-<section><div id="board"></div></section>
-<section><h2>Queue</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
-<section><h2>The Awards</h2><div id="awards"></div></section>
+<section style="display:none" id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
+<section style="display:none"><div id="board"></div></section>
+<section style="display:none"><h2>Queue</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
+<section style="display:none"><h2>The Awards</h2><div id="awards"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../../config.js"></script>
@@ -38,9 +38,11 @@ function call(name,args){return db.rpc(name,args).then(function(r){$("msg").text
 function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
 function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
 function draw(){
-  var isAdmin=V.host;if(!ADMIN)V.host=false;
-  else if(V.me&&!V.host)$("msg").textContent="This account isn’t a host.";
-  var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
+  var isAdmin=V.host;
+  [].forEach.call(document.querySelectorAll("section,#turn"),function(e){e.style.display=isAdmin?"":"none"});
+  if(!isAdmin){$("login").hidden=!!V.me;$("join").hidden=true;$("msg").textContent=V.me?"Only owners and admins can use this dashboard.":"Log in to continue.";return}
+  $("msg").textContent="";if(!ADMIN)V.host=false;
+    var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
   $("login").hidden=!!V.me;$("join").hidden=!V.me||isAdmin;$("dash").hidden=ADMIN||!isAdmin;$("join").textContent=inQ?"Leave the queue":"Join the queue";$("join").onclick=function(){call("bw_join",{p_leave:inQ})};
   $("turn").textContent=front?(front.id===V.me?"It’s your turn!":front.name+" is up"):"Waiting for players";
   var opened=c&&$("question").hidden;$("question").hidden=!c;$("ctl").textContent="";
