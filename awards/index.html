@@ -31,7 +31,7 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <script src="../config.js"></script>
 <script>
 (function(){
-var ADMIN=false,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:"bushido-auth"}}),last="",V;
+var joined=false,ADMIN=false,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:"bushido-auth"}}),last="",V;
 function $(i){return document.getElementById(i)}
 function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(box,label,fn){var b=el("button",label);b.onclick=fn;box.appendChild(b);return b}
@@ -39,6 +39,7 @@ function call(name,args){return db.rpc(name,args).then(function(r){$("msg").text
 function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
 function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
 function draw(){
+  if(!ADMIN&&!joined&&V.me){joined=true;if(!V.host&&!V.players.some(function(p){return p.id===V.me}))setTimeout(function(){call("bw_join",{p_leave:false})},0)}
   if(!ADMIN)V.host=false;
   else if(V.me&&!V.host)$("msg").textContent="This account isn’t a host.";
   var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
