@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shogun Dojo | The Bushido Awards</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;min-height:100vh;background:#000 url("https://images.guns.lol/637041cec591a6ab27615f0e2db44d08f3ce0c55/x57Rmf.png") center/cover fixed;background-blend-mode:luminosity;color:#eee;font:16px/1.5 system-ui,sans-serif;text-align:center}
+main{max-width:900px;margin:0 auto;padding:20px 12px 50px}h1{font-size:clamp(2rem,7vw,4rem);margin:0;line-height:1.1}a{color:#fff}
+section{background:rgba(8,8,8,.9);border:1px solid #333;border-radius:16px;padding:16px;margin-top:16px}
+button,textarea,input{font:inherit}input{background:#111;color:#fff;border:1px solid #777;border-radius:10px;padding:8px;width:min(360px,100%)}button{cursor:pointer;border:1px solid #777;border-radius:10px;background:#161616;color:#fff;font-weight:700;padding:8px 14px;margin:3px}button:disabled{opacity:.25;cursor:default}
+#board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#board b{font-size:clamp(.65rem,2.3vw,1rem);align-self:center}#board button{margin:0;padding:14px 0;font-size:clamp(1rem,3.5vw,1.6rem)}
+#q{font-size:clamp(1.3rem,4.5vw,2.1rem);font-weight:800}.big{font-size:1.5rem;font-weight:800}
+.p{display:flex;gap:10px;align-items:center;border-top:1px solid #2a2a2a;padding:8px;text-align:left}.p img{width:36px;height:36px;border-radius:50%}.p span{flex:1}.p.turn{background:#eee;color:#000;border-radius:10px}
+textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radius:8px;min-height:80px}
+#question{position:fixed;inset:0;margin:auto;width:min(680px,94vw);height:fit-content;max-height:92vh;overflow:auto;z-index:9;background:#0b0b0b;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.85);padding:26px}
+</style>
+</head>
+<body>
+<main>
+<a href="../">← Home</a>
+<h1>THE BUSHIDO AWARDS</h1>
+<div>Shogun Dojo · 2026 Trivia Championship</div>
+<p><button id="login">Log in with Discord</button><button id="join" hidden></button></p>
+<div class="big" id="turn"></div><div id="msg" role="alert"></div>
+<section id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
+<section><div id="board"></div></section>
+<section><h2>Queue and scores</h2><div id="queue"></div><div id="hostbar"></div></section>
+<section><h2>The Awards</h2><div id="awards"></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script>
+(function(){
+var ADMIN=false,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:"bushido-auth"}}),last="",V;
+function $(i){return document.getElementById(i)}
+function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function btn(box,label,fn){var b=el("button",label);b.onclick=fn;box.appendChild(b);return b}
+function call(name,args){return db.rpc(name,args).then(function(r){$("msg").textContent=r.error?"Something went wrong: "+r.error.message:"";return load()})}
+function host(d,a,t){return call("bw_host",{p_do:d,p_arg:a||null,p_text:t==null?null:String(t)})}
+function load(){return db.rpc("bw_view").then(function(r){if(r.error){$("msg").textContent="Could not load the game.";return}var s=JSON.stringify(r.data);if(s!==last){last=s;V=r.data;draw()}})}
+function draw(){
+  if(!ADMIN)V.host=false;
+  else if(V.me&&!V.host)$("msg").textContent="This account isn’t a host.";
+  var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
+  $("login").hidden=!!V.me;$("join").hidden=!V.me;$("join").textContent=inQ?"Leave the queue":"Join the queue";$("join").onclick=function(){call("bw_join",{p_leave:inQ})};
+  $("turn").textContent=front?(front.id===V.me?"It’s your turn!":front.name+" is up"):"Waiting for players";
+  var opened=c&&$("question").hidden;$("question").hidden=!c;$("ctl").textContent="";
+  if(c){$("info").textContent=c.cat+" • "+c.pts+" points";$("q").textContent=c.q;$("a").textContent=c.a&&(c.shown||V.host)?(c.shown?"Answer: ":"Only you can see: ")+c.a:"";
+    if(V.host){if(!c.shown)btn($("ctl"),"Show answer to everyone",function(){host("reveal")});if(c.ans)btn($("ctl"),"Correct",function(){host("right")});btn($("ctl"),"Wrong",function(){host("wrong")});btn($("ctl"),"Cancel",function(){host("cancel")})}}
+  var key=c?c.cat+c.pts+(front&&front.id):"";if($("mine").dataset.q!==key){$("mine").value="";$("mine").dataset.q=key}
+  $("answerbox").hidden=!(c&&!c.ans&&!c.shown&&front&&front.id===V.me);
+  $("typed").textContent=c?(c.ans?(front?front.name:"Player")+" answered: "+c.ans:"Waiting for an answer…"):"";
+  if(opened&&!$("answerbox").hidden)$("mine").focus();
+  var B=$("board"),cats=[];B.textContent="";V.board.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat)});
+  cats.forEach(function(n){B.appendChild(el("b",n))});
+  V.board.forEach(function(x){var mine=front&&front.id===V.me;var b=btn(B,x.pts,function(){if(mine)call("bw_open",{p_cat:x.cat,p_pts:x.pts});else host("open",x.cat,x.pts)});b.disabled=x.used||!!c||!front||!(mine||V.host)});
+  var Q=$("queue");Q.textContent="";
+  V.players.forEach(function(p,i){var d=el("div",null,i?"p":"p turn");d.appendChild(el("b",i+1));if(p.avatar){var im=el("img");im.src=p.avatar;im.alt="";d.appendChild(im)}d.appendChild(el("span",p.name));d.appendChild(el("b",p.score));if(V.host&&i)btn(d,"Pick to go",function(){host("pick",p.id)});if(V.host)btn(d,"Remove",function(){host("remove",p.id)});Q.appendChild(d)});
+  var H=$("hostbar");H.textContent="";
+  if(V.host){btn(H,"Draw who goes first",function(){host("draw")});var armed=false,rb=btn(H,"Reset game",function(){if(armed)return host("reset");armed=true;rb.textContent="Click again to reset"})}
+  var A=$("awards");if(A.contains(document.activeElement)&&document.activeElement.tagName==="TEXTAREA")return;A.textContent="";
+  V.awards.forEach(function(w){A.appendChild(el("h3",w.title));A.appendChild(el("div",w.stage===2?"🏆 "+w.winner:w.stage===1?"Nominees: "+(w.names||"none yet"):"Revealed at the end of the live","big"));
+    if(V.host){var det=el("details"),t=el("textarea");det.appendChild(el("summary","Nominees, winner first (keep closed on stream)"));t.value=w.edit||"";det.appendChild(t);btn(det,"Save",function(){t.blur();host("noms",w.title,t.value)});A.appendChild(det);btn(A,w.stage?"Reveal winner":"Reveal nominees",function(){host("award",w.title)})}});
+}
+$("send").onclick=function(){var v=$("mine").value.trim();if(v)call("bw_answer",{p_text:v})};
+$("mine").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
+$("login").onclick=function(){db.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}})};
+db.auth.getSession().then(load);setInterval(load,3000);
+})();
+</script>
+</body>
+</html>
