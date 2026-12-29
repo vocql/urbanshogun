@@ -22,7 +22,7 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <div>Shogun Dojo · 2026 Trivia Championship</div>
 <p><button id="login">Log in with Discord</button><button id="join" hidden></button><a id="dash" href="admin/" hidden>You’re an admin: open the dashboard →</a></p>
 <div class="big" id="turn"></div><div id="msg" role="alert"></div>
-<section id="question" hidden><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
+<section id="question" hidden><button id="x" style="float:right">✕ Close</button><div id="info"></div><p id="q"></p><p id="typed" class="big"></p><p id="why"></p><div id="answerbox" hidden><input id="mine" maxlength="100" placeholder="Type your answer" autocomplete="off"><button id="send">Lock in answer</button></div><p class="big" id="a"></p><div id="ctl"></div></section>
 <section><div id="board"></div></section>
 <section><h2>Queue</h2><p id="winner" class="big"></p><div id="queue"></div><div id="hostbar"></div></section>
 <section><h2>The Awards</h2><div id="awards"></div></section>
@@ -31,7 +31,7 @@ textarea{width:100%;background:#111;color:#fff;border:1px solid #555;border-radi
 <script src="../config.js"></script>
 <script>
 (function(){
-var joined=false,ADMIN=false,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:"bushido-auth"}}),last="",V;
+var shut="",joined=false,ADMIN=false,C=window.SD_CONFIG,db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey,{auth:{storageKey:"bushido-auth"}}),last="",V;
 function $(i){return document.getElementById(i)}
 function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(box,label,fn){var b=el("button",label);b.onclick=fn;box.appendChild(b);return b}
@@ -45,11 +45,12 @@ function draw(){
   var front=V.players[0],inQ=V.players.some(function(p){return p.id===V.me}),c=V.cur;
   $("login").hidden=!!V.me;$("join").hidden=!V.me||isAdmin;$("dash").hidden=ADMIN||!isAdmin;$("join").textContent=inQ?"Leave the queue":"Join the queue";$("join").onclick=function(){call("bw_join",{p_leave:inQ})};
   $("turn").textContent=front?(front.id===V.me?"It’s your turn!":front.name+" is up"):"Waiting for players";
-  var opened=c&&$("question").hidden;$("question").hidden=!c;$("ctl").textContent="";
+  var opened=c&&$("question").hidden;if(!c)shut="";$("question").hidden=!c||shut===c.cat+c.pts;$("ctl").textContent="";
   if(c){$("info").textContent=c.cat+" • "+c.pts+" points";$("q").textContent=c.q;$("a").textContent=c.a&&(c.shown||V.host)?(c.shown?"Answer: ":"Only you can see: ")+c.a:"";
     if(V.host){if(c.ans)btn($("ctl"),"Correct",function(){host("right")});btn($("ctl"),"Wrong",function(){host("wrong")});btn($("ctl"),"Cancel",function(){host("cancel")})}}
   var key=c?c.cat+c.pts+(front&&front.id):"";if($("mine").dataset.q!==key){$("mine").value="";$("mine").dataset.q=key}
   $("answerbox").hidden=!(c&&!c.ans&&!c.shown&&front&&front.id===V.me);
+  $("why").textContent=!c||!$("answerbox").hidden||c.ans?"":!V.me?"Log in to play.":isAdmin?"Owners and admins can’t play, so there’s no answer box for you.":!inQ?"Join the queue to play.":"Only "+(front?front.name:"the player who is up")+" can answer this one.";
   $("typed").textContent=c?(c.ans?(front?front.name:"Player")+" answered: "+c.ans:"Waiting for an answer…"):"";
   if(opened&&!$("answerbox").hidden)$("mine").focus();
   var B=$("board"),cats=[];B.textContent="";V.board.forEach(function(x){if(cats.indexOf(x.cat)<0)cats.push(x.cat)});
@@ -65,10 +66,11 @@ function draw(){
   V.awards.forEach(function(w){A.appendChild(el("h3",w.title));A.appendChild(el("div",w.stage===2?"🏆 "+w.winner:w.stage===1?"Nominees: "+(w.names||"none yet"):"Revealed at the end of the live","big"));
     if(V.host){var det=el("details"),t=el("textarea");det.appendChild(el("summary","Nominees, winner first (keep closed on stream)"));t.value=w.edit||"";det.appendChild(t);btn(det,"Save",function(){t.blur();host("noms",w.title,t.value)});A.appendChild(det);btn(A,w.stage?"Reveal winner":"Reveal nominees",function(){host("award",w.title)})}});
 }
+$("x").onclick=function(){shut=V.cur.cat+V.cur.pts;$("question").hidden=true};
 $("send").onclick=function(){var v=$("mine").value.trim();if(v)call("bw_answer",{p_text:v})};
 $("mine").onkeydown=function(e){if(e.key==="Enter")$("send").click()};
 $("login").onclick=function(){db.auth.signInWithOAuth({provider:"discord",options:{redirectTo:location.origin+location.pathname}})};
-db.auth.getSession().then(load);setInterval(load,3000);
+db.auth.getSession().then(function(){db.rpc("bw_ping").then(load)});setInterval(function(){db.rpc("bw_ping").then(function(){})},30000);setInterval(load,3000);
 })();
 </script>
 </body>
